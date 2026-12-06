@@ -52,7 +52,8 @@ button.small{min-height:44px;padding:0 14px;font-size:15px}
 .hint{font-size:14px;color:var(--soft);margin:6px 0 0}
 .people{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
 .people li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;border:2px solid #e6ebe8;border-radius:14px;padding:10px 12px}
-.people .who{font-weight:600;flex:1 1 120px}
+.people .who{font-weight:600;flex:1 1 100%}
+.people .copybox{order:4}
 .people .mask{font:600 14px ui-monospace,Consolas,monospace;color:var(--soft);flex:1 1 100%;order:3;overflow-wrap:anywhere}
 .people li.sent{border-color:#9fd3b8;background:#f1faf5}
 .people a.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:#1f8f5a;color:#fff;font-weight:600;text-decoration:none;font-size:15px}
@@ -248,15 +249,21 @@ function render(state){
     const wa = document.createElement('a'); wa.className = 'wa'; wa.textContent = 'WhatsApp';
     wa.href = 'https://wa.me/?text=' + encodeURIComponent(msg); wa.target = '_blank'; wa.rel = 'noopener';
     wa.addEventListener('click', () => mark(i));
-    const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'ghost small'; cp.textContent = 'Copiar mensagem';
-    const box = document.createElement('textarea'); box.className = 'copybox'; box.rows = 6; box.readOnly = true; box.value = msg;
-    cp.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(msg); cp.textContent = 'Copiado!'; }
-      catch { box.style.display = 'block'; box.select(); cp.textContent = 'Copie o texto abaixo'; }
-      mark(i, true);
-    });
+    const box = document.createElement('textarea'); box.className = 'copybox'; box.readOnly = true;
+    const copyBtn = (label, text, rows) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost small'; b.textContent = label;
+      b.addEventListener('click', async () => {
+        for (const o of li.querySelectorAll('button')) o.textContent = o.dataset.label;
+        try { await navigator.clipboard.writeText(text); b.textContent = 'Copiado!'; box.style.display = 'none'; }
+        catch { box.value = text; box.rows = rows; box.style.display = 'block'; box.select(); b.textContent = 'Copie abaixo'; }
+        mark(i, true);
+      });
+      b.dataset.label = label; return b;
+    };
+    const cp = copyBtn('Copiar mensagem', msg, 6);
+    const cc = copyBtn('Copiar código', p.code, 1);
     const mask = document.createElement('span'); mask.className = 'mask'; mask.textContent = 'Código: ••••-••••-•••• (escondido)';
-    li.append(who, wa, cp, mask, box); ul.append(li);
+    li.append(who, wa, cp, cc, mask, box); ul.append(li);
   });
   $('saida').hidden = false;
 }
