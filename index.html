@@ -84,7 +84,7 @@ button.small{min-height:44px;padding:0 14px;font-size:15px}
       <form class="seal" id="formVer" autocomplete="off">
         <div>
           <label for="code">Seu código</label>
-          <input id="code" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
+          <input id="code" inputmode="text" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX">
         </div>
         <p class="err" id="errVer" role="alert"></p>
         <button type="submit">Abrir minha etiqueta</button>
@@ -197,11 +197,22 @@ $('tabVer').addEventListener('click', e => { e.preventDefault(); history.replace
 addEventListener('hashchange', route);
 
 // ---------- ver ----------
+// aceita o código sozinho ou colado junto com a mensagem inteira do WhatsApp
+function findName(raw){
+  const direct = decode(raw);
+  if (direct) return direct;
+  const t = raw.toUpperCase().replace(/[‐‑‒–—―−]/g, '-');
+  for (const m of t.matchAll(/[0-9A-Z]{4}(?:\s*-\s*[0-9A-Z]{1,4})+/g)){
+    const n = decode(m[0]); if (n) return n;
+  }
+  const after = t.split(/C[OÓ]DIGO\s*:?/).pop(); // texto depois de "Seu código:"
+  return decode(after.split('\n')[0]) || null;
+}
 $('formVer').addEventListener('submit', e => {
   e.preventDefault();
   const raw = $('code').value.trim();
   if (!raw){ $('errVer').textContent = 'Digite o código que você recebeu.'; return; }
-  const name = decode(raw);
+  const name = findName(raw);
   if (!name){ $('errVer').textContent = 'Código não reconhecido. Confira as letras e os números e tente de novo.'; return; }
   $('errVer').textContent = '';
   $('nomeTirado').textContent = name;
@@ -296,14 +307,16 @@ function fazer(){
   store.set(state); render(state);
   $('saida').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
 }
-$('formOrg').addEventListener('submit', e => { e.preventDefault(); fazer(); });
-$('refazer').addEventListener('click', () => {
-  if (state && state.people.some(p => p.sent) && $('refazer').dataset.ok !== '1'){
-    $('refazer').dataset.ok = '1'; $('refazer').textContent = 'Já enviou códigos! Toque de novo para confirmar';
+// refazer depois de já ter enviado códigos invalida o sorteio: pede um segundo toque
+function confirmarRefazer(btn, label){
+  if (state && state.people.some(p => p.sent) && btn.dataset.ok !== '1'){
+    btn.dataset.ok = '1'; btn.textContent = 'Já enviou códigos! Os antigos deixam de valer. Toque de novo para confirmar';
     return;
   }
-  $('refazer').dataset.ok = ''; $('refazer').textContent = 'Sortear de novo'; fazer();
-});
+  btn.dataset.ok = ''; btn.textContent = label; fazer();
+}
+$('formOrg').addEventListener('submit', e => { e.preventDefault(); confirmarRefazer(e.submitter || $('formOrg').querySelector('button[type=submit]'), 'Sortear'); });
+$('refazer').addEventListener('click', () => confirmarRefazer($('refazer'), 'Sortear de novo'));
 $('limpar').addEventListener('click', () => { store.del(); state = null; render(null); });
 ['evento','valor','data','link'].forEach(id => $(id).addEventListener('change', () => {
   if (state){ state.cfg = lerForm(); store.set(state); render(state); }
