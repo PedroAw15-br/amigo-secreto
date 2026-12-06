@@ -101,7 +101,7 @@ button.small{min-height:44px;padding:0 14px;font-size:15px}
   <!-- ORGANIZAR -->
   <section id="viewOrg" hidden>
     <h1>Monte o sorteio em um minuto.</h1>
-    <p class="lede">Escreva os nomes, sorteie e mande para cada pessoa só o código dela. Você não vê quem tirou quem.</p>
+    <p class="lede">Escreva os nomes, sorteie e mande para cada pessoa só o código dela. O resultado não aparece na sua tela, mas os códigos passam pela sua mão: combine de não espiar.</p>
     <form class="card" id="formOrg" autocomplete="off">
       <label for="nomes">Participantes (um por linha)</label>
       <textarea id="nomes" rows="7" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego"></textarea>
@@ -311,7 +311,6 @@ if (state){
 // no site publicado, o link desta página já vem preenchido
 if (!$('link').value && location.protocol === 'https:') $('link').value = location.origin + location.pathname;
 route();
-window.__test = { encode, decode, sortear };
 }
 </script>
 </body>
